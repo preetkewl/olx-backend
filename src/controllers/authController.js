@@ -174,10 +174,20 @@ exports.updateFcmToken = async (req, res) => {
     return res.status(400).json({ message: "FCM token required" });
   }
 
-  await Session.findByIdAndUpdate(req.user.sessionId, {
-    fcmToken,
-    lastUsedAt: new Date(),
-  });
+  const session = await Session.findByIdAndUpdate(
+    req.user.sessionId,
+    {
+      fcmToken,
+      lastUsedAt: new Date(),
+    },
+    { new: true }
+  );
+
+  if (!session) {
+    return res.status(401).json({
+      message: "Session expired or logged out",
+    });
+  }
 
   return res.json({ message: "FCM token updated" });
 };
