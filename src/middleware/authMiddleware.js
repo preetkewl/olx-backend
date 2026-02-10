@@ -1,32 +1,28 @@
 const jwt = require("jsonwebtoken");
 
-const protect = (req, res, next) => {
-  let token;
+module.exports = (req, res, next) => {
+  const authHeader = req.headers.authorization;
 
-  // Expect header: Authorization: Bearer <token>
-  if (
-    req.headers.authorization &&
-    req.headers.authorization.startsWith("Bearer")
-  ) {
-    token = req.headers.authorization.split(" ")[1];
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return res.status(401).json({ message: "Unauthorized" });
   }
 
-  if (!token) {
-    return res.status(401).json({ message: "Not authorized, token missing" });
-  }
+  const token = authHeader.split(" ")[1];
 
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
 
-    // attach userId to request
+    if (decoded.type !== "access") {
+      return res.status(401).json({ message: "Invalid token type" });
+    }
+
     req.user = {
-      id: decoded.userId,
+      userId: decoded.userId,
+      sessionId: decoded.sessionId,
     };
 
     next();
-  } catch (error) {
-    return res.status(401).json({ message: "Not authorized, token invalid" });
+  } catch (err) {
+    return res.status(401).json({ message: "Token expired or invalid" });
   }
 };
-
-module.exports = protect;
